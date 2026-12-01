@@ -383,7 +383,7 @@ function box(x,y,w,h,r,color){
 function rule(x,y,X,Y,color,line=2){
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.lineWidth=line;ctx.strokeStyle=color;ctx.stroke();
 }
-function typography(t,state){
+function typography(t,state,visibleX=1,visibleY=1){
   const {id,mode,elapsed,u,travel,start}=state;
   const modeInfo=modes[mode], place=places[id];
   let day=days[0];for(const d of days)if(t>=d[0])day=d;
@@ -430,7 +430,8 @@ function typography(t,state){
   if(id==='warehouse')modeLabel=['入場','ENTRY','#527e6c'];
   if(mode==='takeoff')station=['返程搭機回台北','Chubu Centrair → Taipei'];
   if(!['land','takeoff','reunion'].includes(mode)&&u>=.84){
-    const [x,y]=toScreen(xy[id],.014);
+    const [px,py]=toScreen(xy[id],.014);
+    const x=(px-width/2)/visibleX+width/2,y=(py-height/2)/visibleY+height/2;
     if(x>25&&x<1055&&y>200&&y<1615){
       ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle=modeInfo[2];ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff0cf';ctx.stroke();
       const right=x<800, w=right?36:-36;
@@ -471,10 +472,16 @@ function typography(t,state){
   rule(70,1861,70+940*clamp(t/60,0,1),1861,'#edc085',4);
   label('底圖：日本國土地理院標準地圖',70,1891,17,'#fff3da',680);
 }
-function draw(t){
+function draw(t,visibleX=1,visibleY=1){
   const storyTime=t/pace;
   const state=update(storyTime);applyClearance(t);renderer.render(scene,camera);
-  ctx.drawImage(renderer.domElement,0,0);typography(storyTime,state);
+  ctx.drawImage(renderer.domElement,0,0);
+  ctx.save();
+  // Keep labels inside the part of the canvas visible in the full-bleed player.
+  ctx.translate(width*(1-visibleX)/2,height*(1-visibleY)/2);
+  ctx.scale(visibleX,visibleY);
+  typography(storyTime,state,visibleX,visibleY);
+  ctx.restore();
 }
 function keyedCrop(img,index){
   const x0=Math.round(img.width*(index%4)/4),x1=Math.round(img.width*(index%4+1)/4);
@@ -520,7 +527,8 @@ async function initialize(){
   window.renderAt=(time,q=.92)=>{draw(clamp(time,0,runningTime-.001));return film.toDataURL('image/jpeg',q).split(',')[1]};
   window.filmDuration=runningTime;
   window.filmReady=true;
-  const display=time=>draw(clamp(time,0,runningTime-.001));
+  let visibleX=1,visibleY=1;
+  const display=time=>draw(clamp(time,0,runningTime-.001),visibleX,visibleY);
   if(new URLSearchParams(location.search).has('export')){display(0);return}
   let position=0,playing=false,previous=0,frame=0;
   const refresh=()=>{display(position);window.dispatchEvent(new Event('nagoya-time'))};
@@ -544,6 +552,13 @@ async function initialize(){
     },
     pause(){playing=false;cancelAnimationFrame(frame)}
   };
+  new ResizeObserver(()=>{
+    const ratio=film.clientWidth/film.clientHeight/(width/height);
+    const cover=getComputedStyle(film).objectFit==='cover'&&ratio>0;
+    visibleX=cover?Math.min(1,ratio):1;
+    visibleY=cover?Math.min(1,1/ratio):1;
+    if(!playing)refresh();
+  }).observe(film);
   refresh();
   window.dispatchEvent(new Event('nagoya-ready'));
 }
