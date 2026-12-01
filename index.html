@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251e">
+  <title>名古屋旅遊</title>
+  <link rel="stylesheet" href="player.css">
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="miniatures.js"></script>
+  <script defer src="transit-times.js"></script>
+  <script defer src="vehicle-cues.js"></script>
+  <script defer src="clearance.js"></script>
+  <script defer src="player.js"></script>
+  <script defer src="film.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>名古屋旅遊</h1>
+      <p>60 秒紙地圖動畫</p>
+    </header>
+    <section class="player" aria-label="動畫播放器">
+      <div class="screen">
+        <canvas id="film" width="1080" height="1920" aria-label="名古屋旅遊紙地圖動畫"></canvas>
+        <p id="status" role="status">載入地圖和動畫素材中…</p>
+      </div>
+      <div class="controls">
+        <button id="toggle" type="button" disabled>播放</button>
+        <input id="seek" type="range" min="0" max="60" value="0" step="0.1" aria-label="播放進度" disabled>
+        <output id="time" for="seek">0:00 / 1:00</output>
+      </div>
+    </section>
+    <footer><a href="https://maps.gsi.go.jp/development/ichiran.html">底圖：日本國土地理院標準地圖</a></footer>
+  </main>
+</body>
+</html>
